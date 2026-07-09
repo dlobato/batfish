@@ -1830,9 +1830,14 @@ public final class VirtualRouter {
         // Use immutable _vrf.getLayer3Vnis() since we don't care about learned IPs here.
         Collection<Layer3Vni> exportingVrfL3Vnis = exportingVr.get()._vrf.getLayer3Vnis().values();
         if (exportingVrfL3Vnis.size() == 1) {
-          int vni = exportingVrfL3Vnis.iterator().next().getVni();
+          Layer3Vni l3vni = exportingVrfL3Vnis.iterator().next();
           _bgpRoutingProcess.importCrossVrfV4RoutesToEvpn(
-              exportingBgpProc.get().getRoutesToLeak(), leakConfig, vni, nc, allNodes);
+              exportingBgpProc.get().getRoutesToLeak(),
+              leakConfig,
+              l3vni.getVni(),
+              l3vni.getSourceAddress(),
+              nc,
+              allNodes);
         } else {
           LOGGER.error(
               "Exporting BGP routes to EVPN from VRF {} to VRF {} on node {} failed. Exporting VRF"

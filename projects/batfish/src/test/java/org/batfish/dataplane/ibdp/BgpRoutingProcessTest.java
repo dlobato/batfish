@@ -1150,7 +1150,8 @@ public class BgpRoutingProcessTest {
     // ensure tag is copied
     Bgpv4Route inputRoute = Bgpv4Route.testBuilder().setTag(5L).setNetwork(Prefix.ZERO).build();
     assertThat(
-        toEvpnType5Route(inputRoute, RouteDistinguisher.from(Ip.ZERO, 1), ImmutableSet.of(), 1),
+        toEvpnType5Route(
+            inputRoute, RouteDistinguisher.from(Ip.ZERO, 1), ImmutableSet.of(), 1, null),
         hasTag(5L));
   }
 

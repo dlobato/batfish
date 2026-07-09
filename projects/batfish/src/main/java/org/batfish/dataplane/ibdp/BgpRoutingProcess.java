@@ -102,6 +102,7 @@ import org.batfish.datamodel.dataplane.rib.RibGroup;
 import org.batfish.datamodel.route.nh.NextHopDiscard;
 import org.batfish.datamodel.route.nh.NextHopIp;
 import org.batfish.datamodel.route.nh.NextHopVrf;
+import org.batfish.datamodel.route.nh.NextHopVtep;
 import org.batfish.datamodel.routing_policy.Environment.Direction;
 import org.batfish.datamodel.routing_policy.RoutingPolicy;
 import org.batfish.datamodel.routing_policy.communities.CommunitySet;
@@ -2368,6 +2369,7 @@ final class BgpRoutingProcess implements RoutingProcess<BgpTopology, BgpRoute<?,
       Stream<RouteAdvertisement<Bgpv4Route>> routesToLeak,
       Bgpv4ToEvpnVrfLeakConfig leakConfig,
       int vni,
+      @Nullable Ip vtepSourceAddress,
       NetworkConfigurations nc,
       Map<String, Node> allNodes) {
     RibDelta.Builder<EvpnType5Route> type5Delta = RibDelta.builder();
@@ -2378,7 +2380,8 @@ final class BgpRoutingProcess implements RoutingProcess<BgpTopology, BgpRoute<?,
                   adv.getRoute(),
                   leakConfig.getSrcVrfRouteDistinguisher(),
                   leakConfig.getAttachRouteTargets(),
-                  vni);
+                  vni,
+                  vtepSourceAddress);
           if (adv.isWithdrawn()) {
             type5Delta.remove(evpnRoute, adv.getReason());
           } else {
@@ -2395,7 +2398,11 @@ final class BgpRoutingProcess implements RoutingProcess<BgpTopology, BgpRoute<?,
   /** Convert a BGP v4 route to a EVPN type 5 route. */
   @VisibleForTesting
   static @Nonnull EvpnType5Route toEvpnType5Route(
-      Bgpv4Route route, RouteDistinguisher rd, Set<ExtendedCommunity> rt, int vni) {
+      Bgpv4Route route,
+      RouteDistinguisher rd,
+      Set<ExtendedCommunity> rt,
+      int vni,
+      @Nullable Ip vtepSourceAddress) {
     return EvpnType5Route.builder()
         .setNetwork(route.getNetwork())
         .setAsPath(route.getAsPath())
@@ -2403,7 +2410,10 @@ final class BgpRoutingProcess implements RoutingProcess<BgpTopology, BgpRoute<?,
         .addCommunities(rt) // add route targets
         .setLocalPreference(route.getLocalPreference())
         .setMetric(route.getMetric())
-        .setNextHop(NextHopDiscard.instance())
+        .setNextHop(
+            vtepSourceAddress != null
+                ? NextHopVtep.of(vni, vtepSourceAddress)
+                : NextHopDiscard.instance())
         .setOriginatorIp(route.getOriginatorIp())
         .setOriginMechanism(route.getOriginMechanism())
         .setOriginType(route.getOriginType())

@@ -95,14 +95,18 @@ public class EvpnNxosTest {
     assertThat(
         r1EvpnRoutes,
         containsInAnyOrder(
-            allOf(hasPrefix(Prefix.strict("10.0.1.0/24")), hasNextHop(NextHopDiscard.instance())),
+            allOf(
+                hasPrefix(Prefix.strict("10.0.1.0/24")),
+                hasNextHop(NextHopVtep.of(L3VNI, Ip.parse("10.0.4.1")))),
             allOf(
                 hasPrefix(Prefix.strict("10.0.2.0/24")),
                 hasNextHop(NextHopVtep.of(L3VNI, Ip.parse("10.0.4.2"))))));
     assertThat(
         r2EvpnRoutes,
         containsInAnyOrder(
-            allOf(hasPrefix(Prefix.strict("10.0.2.0/24")), hasNextHop(NextHopDiscard.instance())),
+            allOf(
+                hasPrefix(Prefix.strict("10.0.2.0/24")),
+                hasNextHop(NextHopVtep.of(L3VNI, Ip.parse("10.0.4.2")))),
             allOf(
                 hasPrefix(Prefix.strict("10.0.1.0/24")),
                 hasNextHop(NextHopVtep.of(L3VNI, Ip.parse("10.0.4.1"))))));

@@ -35,7 +35,7 @@ import org.batfish.datamodel.bgp.RouteDistinguisher;
 import org.batfish.datamodel.bgp.community.Community;
 import org.batfish.datamodel.bgp.community.ExtendedCommunity;
 import org.batfish.datamodel.bgp.community.StandardCommunity;
-import org.batfish.datamodel.route.nh.NextHopDiscard;
+import org.batfish.datamodel.route.nh.NextHopVtep;
 import org.batfish.datamodel.routing_policy.communities.CommunitySet;
 import org.batfish.dataplane.ibdp.IncrementalDataPlane;
 import org.batfish.main.Batfish;
@@ -68,6 +68,8 @@ public class EvpnType5AristaTest {
     String vrf2 = "vrf2";
     Ip originatorIp = Ip.parse("12.12.12.2"); // IP of BGP route originator
     Prefix prefix = Prefix.parse("12.12.12.0/24"); // prefix of the connected route in vrf1
+    Ip vtepIp = Ip.parse("10.10.10.1"); // VTEP source IP from Loopback1
+    int vni = 15004;
 
     // The connected route that vrf1 redistributes into BGP should be a connected route in vrf1, an
     // EVPN route in the default VRF (so no appearance in main RIB), and a BGPv4 route in vrf2.
@@ -103,7 +105,7 @@ public class EvpnType5AristaTest {
             .setOriginMechanism(REDISTRIBUTE)
             .setOriginType(OriginType.IGP)
             .setProtocol(RoutingProtocol.BGP)
-            .setNextHop(NextHopDiscard.instance())
+            .setNextHop(NextHopVtep.of(vni, vtepIp))
             .setSrcProtocol(RoutingProtocol.CONNECTED)
             .setReceivedFrom(ReceivedFromSelf.instance())
             .setOriginatorIp(originatorIp)
@@ -127,7 +129,7 @@ public class EvpnType5AristaTest {
             .setOriginMechanism(REDISTRIBUTE)
             .setOriginType(OriginType.IGP)
             .setProtocol(RoutingProtocol.BGP)
-            .setNextHop(NextHopDiscard.instance())
+            .setNextHop(NextHopVtep.of(vni, vtepIp))
             .setSrcProtocol(RoutingProtocol.CONNECTED)
             .setReceivedFrom(ReceivedFromSelf.instance())
             .setOriginatorIp(originatorIp)

@@ -103,7 +103,9 @@ public class EvpnNxosOneSidedTest {
     assertThat(
         r2EvpnRoutes,
         containsInAnyOrder(
-            allOf(hasPrefix(Prefix.strict("10.0.2.0/24")), hasNextHop(NextHopDiscard.instance()))));
+            allOf(
+                hasPrefix(Prefix.strict("10.0.2.0/24")),
+                hasNextHop(NextHopVtep.of(L3VNI, Ip.parse("10.0.4.2"))))));
 
     // test bgpv4 routes
     Set<Bgpv4Route> r1BgpRoutes = dp.getBgpRoutes().get("r1", TENANT_VRF_NAME);

@@ -1,0 +1,74 @@
+! Command: show running-config
+! device: leaf2 (vEOS, EOS-4.27.0F)
+!RANCID-CONTENT-TYPE: arista
+!
+hostname leaf2
+!
+spanning-tree mode mstp
+!
+vrf instance TENANT-A
+!
+interface Ethernet1
+   description spine1_Ethernet2
+   no switchport
+   ip address 172.31.255.2/31
+!
+interface Ethernet2
+   description host-in-TENANT-A
+   no switchport
+   vrf TENANT-A
+   ip address 10.2.10.1/24
+!
+interface Loopback0
+   description EVPN_Overlay_Peering
+   ip address 192.168.255.4/32
+!
+interface Loopback1
+   description VTEP_VXLAN_Tunnel_Source
+   ip address 192.168.254.4/32
+!
+interface Vxlan1
+   vxlan source-interface Loopback1
+   vxlan udp-port 4789
+   vxlan vrf TENANT-A vni 50101
+!
+ip routing
+ip routing vrf TENANT-A
+!
+ip prefix-list PL-LOOPBACKS seq 10 permit 192.168.255.0/24 le 32
+ip prefix-list PL-LOOPBACKS seq 20 permit 192.168.254.0/24 le 32
+ip prefix-list PL-P2P seq 10 permit 172.31.255.0/24 le 31
+!
+route-map RM-CONN-2-BGP permit 10
+   match ip address prefix-list PL-LOOPBACKS
+!
+route-map RM-CONN-2-BGP permit 20
+   match ip address prefix-list PL-P2P
+!
+router bgp 65002
+   router-id 192.168.255.4
+   no bgp default ipv4-unicast
+   neighbor EVPN-OVERLAY-PEERS peer-group
+   neighbor EVPN-OVERLAY-PEERS remote-as 65000
+   neighbor EVPN-OVERLAY-PEERS update-source Loopback0
+   neighbor EVPN-OVERLAY-PEERS send-community
+   neighbor IPv4-UNDERLAY-PEERS peer-group
+   neighbor IPv4-UNDERLAY-PEERS remote-as 65000
+   neighbor IPv4-UNDERLAY-PEERS send-community
+   neighbor 172.31.255.3 peer-group IPv4-UNDERLAY-PEERS
+   neighbor 192.168.255.1 peer-group EVPN-OVERLAY-PEERS
+   redistribute connected route-map RM-CONN-2-BGP
+   !
+   address-family evpn
+      neighbor EVPN-OVERLAY-PEERS activate
+   !
+   address-family ipv4
+      neighbor IPv4-UNDERLAY-PEERS activate
+   !
+   vrf TENANT-A
+      rd 192.168.255.4:50101
+      route-target import evpn 50101:50101
+      route-target export evpn 50101:50101
+      redistribute connected
+!
+end
