@@ -1,0 +1,10 @@
+!RANCID-CONTENT-TYPE: arista
+!
+hostname arista_route_map_match_as
+!
+route-map MATCH_AS_PLAIN permit 10
+  match as 65000
+!
+route-map MATCH_AS_DOT permit 10
+  match as 65000.1
+!

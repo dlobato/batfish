@@ -6123,7 +6123,7 @@ public class AristaControlPlaneExtractor extends AristaParserBaseListener
 
   @Override
   public void exitMatch_as_rm_stanza(Match_as_rm_stanzaContext ctx) {
-    long asn = Long.parseLong(ctx.num.getText());
+    long asn = toAsNum(ctx.num);
     _currentRouteMapClause.addMatchLine(new RouteMapMatchAsLine(asn));
   }
 

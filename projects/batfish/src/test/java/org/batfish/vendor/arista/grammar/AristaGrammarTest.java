@@ -252,6 +252,7 @@ import org.batfish.vendor.arista.representation.PrefixList;
 import org.batfish.vendor.arista.representation.PrefixListLine;
 import org.batfish.vendor.arista.representation.RouteMap;
 import org.batfish.vendor.arista.representation.RouteMapClause;
+import org.batfish.vendor.arista.representation.RouteMapMatchAsLine;
 import org.batfish.vendor.arista.representation.RouteMapMatchCommunity;
 import org.batfish.vendor.arista.representation.RouteMapSetCommunity;
 import org.batfish.vendor.arista.representation.RouteMapSetCommunityDelete;
@@ -4387,6 +4388,24 @@ public class AristaGrammarTest {
             hasNumReferrers(filename, POLICY_MAP, "my-shared-pdp-policy", 1),
             hasNumReferrers(filename, POLICY_MAP, "copp-system-policy", 0),
             hasNoUndefinedReferences()));
+  }
+
+  @Test
+  public void testRouteMapMatchAsExtraction() {
+    AristaConfiguration c = parseVendorConfig("arista_route_map_match_as");
+    assertThat(c.getRouteMaps(), hasKeys("MATCH_AS_PLAIN", "MATCH_AS_DOT"));
+    {
+      RouteMapClause clause = c.getRouteMaps().get("MATCH_AS_PLAIN").getClauses().get(10);
+      assertThat(clause.getMatchList(), hasSize(1));
+      assertThat(((RouteMapMatchAsLine) clause.getMatchList().get(0)).getAsn(), equalTo(65000L));
+    }
+    {
+      RouteMapClause clause = c.getRouteMaps().get("MATCH_AS_DOT").getClauses().get(10);
+      assertThat(clause.getMatchList(), hasSize(1));
+      assertThat(
+          ((RouteMapMatchAsLine) clause.getMatchList().get(0)).getAsn(),
+          equalTo(65000L * 65536 + 1));
+    }
   }
 
   @Test
