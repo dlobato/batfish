@@ -1032,6 +1032,17 @@ public final class AristaConfiguration extends VendorConfiguration {
     redistributionPolicy.addStatement(Statements.ExitReject.toStaticStatement()).build();
     newBgpProcess.setRedistributionPolicy(redistPolicyName);
 
+    // An undefined route-map permits all routes (verified on EOS), so it is ignored.
+    @Nullable
+    String evpnExportMap =
+        Optional.ofNullable(bgpVrf.getEvpnExportRouteMap())
+            .filter(_routeMaps::containsKey)
+            .orElse(null);
+    @Nullable
+    String evpnImportMap =
+        Optional.ofNullable(bgpVrf.getEvpnImportRouteMap())
+            .filter(_routeMaps::containsKey)
+            .orElse(null);
     if (!bgpVrf.getExportRouteTargets().isEmpty() && bgpVrf.getRouteDistinguisher() != null) {
       // This VRF exports BGPv4 into default VRF's EVPN. Create VRF leak config for default VRF.
       // All export route targets are attached to the exported EVPN routes.
@@ -1040,6 +1051,7 @@ public final class AristaConfiguration extends VendorConfiguration {
               .setImportFromVrf(vrfName)
               .setSrcVrfRouteDistinguisher(bgpVrf.getRouteDistinguisher())
               .setAttachRouteTargets(bgpVrf.getExportRouteTargets())
+              .setExportPolicy(evpnExportMap)
               .build();
       org.batfish.datamodel.Vrf defaultVrf = c.getVrfs().get(DEFAULT_VRF_NAME);
       getOrInitVrfLeakConfig(defaultVrf).addBgpv4ToEvpnVrfLeakConfig(leakConfig);
@@ -1051,15 +1063,21 @@ public final class AristaConfiguration extends VendorConfiguration {
               .setOwner(c)
               .setName(generatedEvpnToBgpv4VrfLeakPolicyName(bgpVrf.getName()))
               .addStatement(
-                  // Only import EVPN routes that match any of this VRF's import route targets
+                  // Only import EVPN routes that match any of this VRF's import route targets,
+                  // then apply the import route-map, if any
                   new If(
-                      new MatchCommunities(
-                          InputCommunities.instance(),
-                          new HasCommunity(
-                              CommunityMatchAny.matchAny(
-                                  bgpVrf.getImportRouteTargets().stream()
-                                      .map(CommunityIs::new)
-                                      .collect(ImmutableList.toImmutableList())))),
+                      new Conjunction(
+                          ImmutableList.of(
+                              new MatchCommunities(
+                                  InputCommunities.instance(),
+                                  new HasCommunity(
+                                      CommunityMatchAny.matchAny(
+                                          bgpVrf.getImportRouteTargets().stream()
+                                              .map(CommunityIs::new)
+                                              .collect(ImmutableList.toImmutableList())))),
+                              evpnImportMap != null
+                                  ? new CallExpr(evpnImportMap)
+                                  : BooleanExprs.TRUE)),
                       ImmutableList.of(Statements.ReturnTrue.toStaticStatement())))
               .addStatement(Statements.ReturnFalse.toStaticStatement())
               .build();

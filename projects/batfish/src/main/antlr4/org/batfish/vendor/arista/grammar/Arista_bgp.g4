@@ -3166,7 +3166,11 @@ eos_rbv_rd
 
 eos_rbv_route_target
 :
-  ROUTE_TARGET (IMPORT | EXPORT) p = (EVPN | VPN_IPV4 | VPN_IPV6)? rt = route_target NEWLINE
+  ROUTE_TARGET (IMPORT | EXPORT)
+  (
+    p = (EVPN | VPN_IPV4 | VPN_IPV6)? rt = route_target
+    | p = (EVPN | VPN_IPV4 | VPN_IPV6) ROUTE_MAP rm = variable
+  ) NEWLINE
 ;
 
 eos_rb_vrf

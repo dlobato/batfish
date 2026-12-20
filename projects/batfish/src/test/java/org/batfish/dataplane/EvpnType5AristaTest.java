@@ -136,4 +136,31 @@ class EvpnType5AristaTest {
             .build();
     assertThat(exportedEvpnRoute, equalTo(expectedEvpnRoute));
   }
+
+  @Test
+  void testType5RouteMaps() throws IOException {
+    /*
+    Setup: Single node. vrf1 originates 12.12.12.0/24 and 14.14.14.0/24 and exports EVPN with an
+    export route-map that denies 14.14.14.0/24. vrf2 imports with a route-map that sets
+    local-preference 200; vrf3 imports with a route-map that denies everything.
+     */
+    String hostname = "evpn-type5-arista-route-map";
+    Batfish batfish =
+        BatfishTestUtils.getBatfishForTextConfigs(_folder, TESTCONFIGS_PATH + hostname);
+    batfish.computeDataPlane(batfish.getSnapshot());
+    IncrementalDataPlane dp = (IncrementalDataPlane) batfish.loadDataPlane(batfish.getSnapshot());
+    Prefix permitted = Prefix.parse("12.12.12.0/24");
+
+    // Export route-map denies 14.14.14.0/24: only 12.12.12.0/24 becomes a Type-5 route.
+    Map<String, Set<EvpnRoute<?, ?>>> evpnRoutes = dp.getEvpnRoutes().row(hostname);
+    assertThat(evpnRoutes.get(DEFAULT_VRF_NAME), contains(hasPrefix(permitted)));
+
+    Map<String, Set<Bgpv4Route>> bgpRoutes = dp.getBgpRoutes().row(hostname);
+    // Import route-map sets local-preference.
+    Bgpv4Route vrf2Route = Iterables.getOnlyElement(bgpRoutes.get("vrf2"));
+    assertThat(vrf2Route, hasPrefix(permitted));
+    assertThat(vrf2Route.getLocalPreference(), equalTo(200L));
+    // Import route-map denies everything.
+    assertThat(bgpRoutes.get("vrf3"), empty());
+  }
 }

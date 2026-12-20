@@ -31,6 +31,8 @@ public final class AristaBgpVrf implements Serializable {
   private @Nullable Long _confederationIdentifier;
   private @Nullable LongSpace _confederationPeers;
   private @Nullable Long _defaultMetric;
+  private @Nullable String _evpnExportRouteMap;
+  private @Nullable String _evpnImportRouteMap;
   private @Nullable Integer _ebgpAdminDistance;
   private @Nullable Boolean _enforceFirstAs;
   private final @Nonnull Set<ExtendedCommunity> _exportRouteTargets;
@@ -276,6 +278,24 @@ public final class AristaBgpVrf implements Serializable {
 
   public void addImportRouteTarget(ExtendedCommunity importRouteTarget) {
     _importRouteTargets.add(importRouteTarget);
+  }
+
+  /** Route-map applied to routes exported from this VRF into EVPN. */
+  public @Nullable String getEvpnExportRouteMap() {
+    return _evpnExportRouteMap;
+  }
+
+  public void setEvpnExportRouteMap(@Nullable String evpnExportRouteMap) {
+    _evpnExportRouteMap = evpnExportRouteMap;
+  }
+
+  /** Route-map applied to EVPN routes imported into this VRF, after the route-target match. */
+  public @Nullable String getEvpnImportRouteMap() {
+    return _evpnImportRouteMap;
+  }
+
+  public void setEvpnImportRouteMap(@Nullable String evpnImportRouteMap) {
+    _evpnImportRouteMap = evpnImportRouteMap;
   }
 
   /** Hold timer, in seconds */

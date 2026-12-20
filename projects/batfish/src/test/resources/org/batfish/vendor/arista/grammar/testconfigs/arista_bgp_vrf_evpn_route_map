@@ -1,0 +1,29 @@
+!RANCID-CONTENT-TYPE: arista
+hostname arista_bgp_vrf_evpn_route_map
+!
+vrf instance BLUE
+vrf instance RED
+!
+route-map RM-EVPN-IMPORT-BLUE permit 10
+   set local-preference 200
+!
+route-map RM-EVPN-EXPORT-BLUE deny 10
+!
+router bgp 65101
+   router-id 192.168.255.3
+   vrf BLUE
+      rd 192.168.255.3:10
+      route-target import evpn 10:10
+      route-target export evpn 10:10
+      route-target import evpn route-map RM-EVPN-IMPORT-BLUE
+      route-target export evpn route-map RM-EVPN-EXPORT-BLUE
+   !
+   vrf RED
+      rd 192.168.255.3:20
+      route-target import evpn 20:20
+      route-target export evpn 20:20
+      route-target import evpn route-map RM-UNDEFINED-IMPORT
+      route-target export evpn route-map RM-UNDEFINED-EXPORT
+      route-target import vpn-ipv4 route-map RM-VPN-IPV4-IMPORT
+      route-target export vpn-ipv6 route-map RM-VPN-IPV6-EXPORT
+!

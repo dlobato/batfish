@@ -88,6 +88,7 @@ import static org.batfish.vendor.arista.representation.AristaStructureType.BGP_P
 import static org.batfish.vendor.arista.representation.AristaStructureType.INTERFACE;
 import static org.batfish.vendor.arista.representation.AristaStructureType.MAC_ACCESS_LIST;
 import static org.batfish.vendor.arista.representation.AristaStructureType.POLICY_MAP;
+import static org.batfish.vendor.arista.representation.AristaStructureType.ROUTE_MAP;
 import static org.batfish.vendor.arista.representation.AristaStructureType.VXLAN;
 import static org.batfish.vendor.arista.representation.Conversions.nameOfSourceNatIpSpaceFromAcl;
 import static org.batfish.vendor.arista.representation.Interface.ALL_VLANS;
@@ -2699,6 +2700,73 @@ class AristaGrammarTest {
           containsInAnyOrder(
               ExtendedCommunity.target(65000L, 300L), ExtendedCommunity.target(65000L, 400L)));
     }
+  }
+
+  @Test
+  void testVrfEvpnRouteTargetRouteMapExtraction() {
+    AristaConfiguration config = parseVendorConfig("arista_bgp_vrf_evpn_route_map");
+    AristaBgpVrf blue = config.getAristaBgp().getVrfs().get("BLUE");
+    assertThat(blue.getEvpnImportRouteMap(), equalTo("RM-EVPN-IMPORT-BLUE"));
+    assertThat(blue.getEvpnExportRouteMap(), equalTo("RM-EVPN-EXPORT-BLUE"));
+    assertThat(blue.getImportRouteTargets(), contains(ExtendedCommunity.target(10L, 10L)));
+    assertThat(blue.getExportRouteTargets(), contains(ExtendedCommunity.target(10L, 10L)));
+    // vpn-ipv4/vpn-ipv6 route-maps are parsed but not stored
+    AristaBgpVrf red = config.getAristaBgp().getVrfs().get("RED");
+    assertThat(red.getEvpnImportRouteMap(), equalTo("RM-UNDEFINED-IMPORT"));
+    assertThat(red.getEvpnExportRouteMap(), equalTo("RM-UNDEFINED-EXPORT"));
+  }
+
+  @Test
+  void testVrfEvpnRouteTargetRouteMapConversion() {
+    Configuration c = parseConfig("arista_bgp_vrf_evpn_route_map");
+    Map<String, Bgpv4ToEvpnVrfLeakConfig> exportLeaks =
+        c.getDefaultVrf().getVrfLeakConfig().getBgpv4ToEvpnVrfLeakConfigs().stream()
+            .collect(
+                ImmutableMap.toImmutableMap(
+                    Bgpv4ToEvpnVrfLeakConfig::getImportFromVrf, leak -> leak));
+    assertThat(exportLeaks.get("BLUE").getExportPolicy(), equalTo("RM-EVPN-EXPORT-BLUE"));
+    // An undefined export route-map permits everything, so no export policy.
+    assertThat(exportLeaks.get("RED").getExportPolicy(), nullValue());
+
+    Bgpv4Route.Builder rt10 =
+        Bgpv4Route.testBuilder()
+            .setNetwork(Prefix.parse("10.0.0.0/32"))
+            .setCommunities(CommunitySet.of(ExtendedCommunity.target(10L, 10L)));
+    Bgpv4Route.Builder rt20 =
+        rt10.build().toBuilder()
+            .setCommunities(CommunitySet.of(ExtendedCommunity.target(20L, 20L)));
+    RoutingPolicy blueImport =
+        c.getRoutingPolicies().get(generatedEvpnToBgpv4VrfLeakPolicyName("BLUE"));
+    {
+      // Import RT matches, so the import route-map runs and sets local-preference.
+      Bgpv4Route.Builder out = rt10.build().toBuilder();
+      assertTrue(blueImport.process(rt10.build(), out, Direction.IN));
+      assertThat(out.getLocalPreference(), equalTo(200L));
+    }
+    // Import route-map permits everything, but the import RT match comes first.
+    assertFalse(blueImport.process(rt20.build(), rt20.build().toBuilder(), Direction.IN));
+    // An undefined import route-map permits everything.
+    RoutingPolicy redImport =
+        c.getRoutingPolicies().get(generatedEvpnToBgpv4VrfLeakPolicyName("RED"));
+    assertTrue(redImport.process(rt20.build(), rt20.build().toBuilder(), Direction.IN));
+  }
+
+  @Test
+  void testVrfEvpnRouteTargetRouteMapReferences() throws IOException {
+    String hostname = "arista_bgp_vrf_evpn_route_map";
+    String filename = "configs/" + hostname;
+    Batfish batfish = getBatfishForConfigurationNames(hostname);
+    ConvertConfigurationAnswerElement ccae =
+        batfish.loadConvertConfigurationAnswerElementOrReparse(batfish.getSnapshot());
+    assertThat(
+        ccae,
+        allOf(
+            hasNumReferrers(filename, ROUTE_MAP, "RM-EVPN-IMPORT-BLUE", 1),
+            hasNumReferrers(filename, ROUTE_MAP, "RM-EVPN-EXPORT-BLUE", 1),
+            hasUndefinedReference(filename, ROUTE_MAP, "RM-UNDEFINED-IMPORT"),
+            hasUndefinedReference(filename, ROUTE_MAP, "RM-UNDEFINED-EXPORT"),
+            hasUndefinedReference(filename, ROUTE_MAP, "RM-VPN-IPV4-IMPORT"),
+            hasUndefinedReference(filename, ROUTE_MAP, "RM-VPN-IPV6-EXPORT")));
   }
 
   @Test

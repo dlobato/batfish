@@ -72,6 +72,8 @@ import static org.batfish.vendor.arista.representation.AristaStructureUsage.BGP_
 import static org.batfish.vendor.arista.representation.AristaStructureUsage.BGP_REDISTRIBUTE_RIP_MAP;
 import static org.batfish.vendor.arista.representation.AristaStructureUsage.BGP_REDISTRIBUTE_STATIC_MAP;
 import static org.batfish.vendor.arista.representation.AristaStructureUsage.BGP_UPDATE_SOURCE_INTERFACE;
+import static org.batfish.vendor.arista.representation.AristaStructureUsage.BGP_VRF_ROUTE_TARGET_EXPORT_ROUTE_MAP;
+import static org.batfish.vendor.arista.representation.AristaStructureUsage.BGP_VRF_ROUTE_TARGET_IMPORT_ROUTE_MAP;
 import static org.batfish.vendor.arista.representation.AristaStructureUsage.CLASS_MAP_ACCESS_GROUP;
 import static org.batfish.vendor.arista.representation.AristaStructureUsage.CLASS_MAP_ACCESS_LIST;
 import static org.batfish.vendor.arista.representation.AristaStructureUsage.CLASS_MAP_ACTIVATED_SERVICE_TEMPLATE;
@@ -3654,8 +3656,26 @@ public class AristaControlPlaneExtractor extends AristaParserBaseListener
 
   @Override
   public void exitEos_rbv_route_target(Eos_rbv_route_targetContext ctx) {
+    String routeMap = ctx.rm == null ? null : ctx.rm.getText();
+    if (routeMap != null) {
+      _configuration.referenceStructure(
+          ROUTE_MAP,
+          routeMap,
+          ctx.IMPORT() != null
+              ? BGP_VRF_ROUTE_TARGET_IMPORT_ROUTE_MAP
+              : BGP_VRF_ROUTE_TARGET_EXPORT_ROUTE_MAP,
+          ctx.rm.getStart().getLine());
+    }
     if (ctx.EVPN() == null && ctx.p != null) {
       warn(ctx, "Only EVPN is supported");
+      return;
+    }
+    if (routeMap != null) {
+      if (ctx.IMPORT() != null) {
+        _currentAristaBgpVrf.setEvpnImportRouteMap(routeMap);
+      } else {
+        _currentAristaBgpVrf.setEvpnExportRouteMap(routeMap);
+      }
       return;
     }
     if (ctx.EXPORT() != null) {

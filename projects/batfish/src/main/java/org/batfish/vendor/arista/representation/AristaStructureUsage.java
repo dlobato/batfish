@@ -31,6 +31,8 @@ public enum AristaStructureUsage implements StructureUsage {
   BGP_REDISTRIBUTE_RIP_MAP("bgp redistribute rip route-map"),
   BGP_REDISTRIBUTE_STATIC_MAP("bgp redistribute static route-map"),
   BGP_UPDATE_SOURCE_INTERFACE("update-source interface"),
+  BGP_VRF_ROUTE_TARGET_EXPORT_ROUTE_MAP("bgp vrf route-target export route-map"),
+  BGP_VRF_ROUTE_TARGET_IMPORT_ROUTE_MAP("bgp vrf route-target import route-map"),
   CLASS_MAP_ACCESS_GROUP("class-map access-group"),
   CLASS_MAP_ACCESS_LIST("class-map access-list"),
   CLASS_MAP_ACTIVATED_SERVICE_TEMPLATE("class-map activate-service-template"),
