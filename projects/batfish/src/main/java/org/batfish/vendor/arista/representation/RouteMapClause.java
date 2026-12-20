@@ -38,6 +38,8 @@ public class RouteMapClause implements Serializable {
 
   private @Nullable RouteMapMatchCommunity _matchCommunity;
 
+  private @Nullable RouteMapSetExtcommunityRt _setExtcommunityRt;
+
   public RouteMapClause(@Nonnull LineAction action, String name, int num) {
     _action = action;
     _mapName = name;
@@ -85,6 +87,14 @@ public class RouteMapClause implements Serializable {
   public void setSetCommunityListDelete(
       @Nullable RouteMapSetCommunityListDelete setCommunityListDelete) {
     _setCommunityListDelete = setCommunityListDelete;
+  }
+
+  public @Nullable RouteMapSetExtcommunityRt getSetExtcommunityRt() {
+    return _setExtcommunityRt;
+  }
+
+  public void setSetExtcommunityRt(@Nullable RouteMapSetExtcommunityRt setExtcommunityRt) {
+    _setExtcommunityRt = setExtcommunityRt;
   }
 
   public @Nullable RouteMapMatchCommunity getMatchCommunity() {
@@ -145,7 +155,8 @@ public class RouteMapClause implements Serializable {
                     _setCommunityListDelete,
                     _setCommunity,
                     _setCommunityList,
-                    _setCommunityNone)
+                    _setCommunityNone,
+                    _setExtcommunityRt)
                 .filter(Objects::nonNull))
         .collect(ImmutableList.toImmutableList());
   }

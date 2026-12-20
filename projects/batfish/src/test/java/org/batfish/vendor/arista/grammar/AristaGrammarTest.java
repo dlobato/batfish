@@ -139,6 +139,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -262,6 +263,7 @@ import org.batfish.vendor.arista.representation.RouteMapSetCommunityDelete;
 import org.batfish.vendor.arista.representation.RouteMapSetCommunityList;
 import org.batfish.vendor.arista.representation.RouteMapSetCommunityListDelete;
 import org.batfish.vendor.arista.representation.RouteMapSetCommunityNone;
+import org.batfish.vendor.arista.representation.RouteMapSetExtcommunityRt;
 import org.batfish.vendor.arista.representation.StandardAccessList;
 import org.batfish.vendor.arista.representation.StandardAccessListActionLine;
 import org.batfish.vendor.arista.representation.StandardAccessListRemarkLine;
@@ -5164,6 +5166,74 @@ class AristaGrammarTest {
       assertThat(entry.getSetList(), contains(set));
       assertThat(set.getCommunityLists(), contains("community_list_standard_single"));
     }
+  }
+
+  @Test
+  void testRouteMapSetExtcommunityRtExtraction() {
+    AristaConfiguration vc = parseVendorConfig("arista_route_map_set_extcommunity_rt");
+    Function<String, RouteMapSetExtcommunityRt> getSet =
+        name ->
+            getOnlyElement(vc.getRouteMaps().get(name).getClauses().values())
+                .getSetExtcommunityRt();
+    ExtendedCommunity rt11 = ExtendedCommunity.target(1L, 1L);
+    ExtendedCommunity rt22 = ExtendedCommunity.target(2L, 2L);
+    ExtendedCommunity rt2020 = ExtendedCommunity.target(20L, 20L);
+    assertThat(getSet.apply("set_rt").getCommunities(), contains(rt2020));
+    assertThat(getSet.apply("set_rt").getMode(), equalTo(RouteMapSetExtcommunityRt.Mode.SET));
+    assertThat(
+        getSet.apply("set_rt_multiple").getCommunities(),
+        contains(rt2020, ExtendedCommunity.target(30L, 30L)));
+    assertThat(
+        getSet.apply("set_rt_additive").getMode(),
+        equalTo(RouteMapSetExtcommunityRt.Mode.ADDITIVE));
+    assertThat(
+        getSet.apply("set_rt_delete").getMode(), equalTo(RouteMapSetExtcommunityRt.Mode.DELETE));
+    assertThat(
+        getSet.apply("set_rt_4byte_asn").getCommunities(),
+        contains(ExtendedCommunity.target(65536L, 1L)));
+    // Lines in one entry merge as on EOS
+    assertThat(getSet.apply("merge_plain_additive").getCommunities(), contains(rt11, rt22));
+    assertThat(
+        getSet.apply("merge_plain_additive").getMode(),
+        equalTo(RouteMapSetExtcommunityRt.Mode.ADDITIVE));
+    assertThat(getSet.apply("merge_additive_delete").getCommunities(), contains(rt22));
+    assertThat(
+        getSet.apply("merge_additive_delete").getMode(),
+        equalTo(RouteMapSetExtcommunityRt.Mode.DELETE));
+    assertThat(getSet.apply("set_rt_invalid"), nullValue());
+  }
+
+  @Test
+  void testRouteMapSetExtcommunityRtConversion() {
+    Configuration c = parseConfig("arista_route_map_set_extcommunity_rt");
+    StandardCommunity std = StandardCommunity.of(100, 1);
+    ExtendedCommunity rt11 = ExtendedCommunity.target(1L, 1L);
+    ExtendedCommunity rt22 = ExtendedCommunity.target(2L, 2L);
+    ExtendedCommunity rt2020 = ExtendedCommunity.target(20L, 20L);
+    ExtendedCommunity soo33 = ExtendedCommunity.of(0x0003, 3L, 3L);
+    Bgpv4Route base =
+        Bgpv4Route.testBuilder()
+            .setAsPath(AsPath.ofSingletonAsSets(2L))
+            .setOriginatorIp(Ip.ZERO)
+            .setOriginType(OriginType.INCOMPLETE)
+            .setProtocol(RoutingProtocol.BGP)
+            .setNextHopIp(Ip.parse("192.0.2.254"))
+            .setNetwork(Prefix.ZERO)
+            .setCommunities(ImmutableSet.of(std, rt11, rt22, soo33))
+            .build();
+    Function<String, Bgpv4Route> process =
+        name -> processRouteIn(c.getRoutingPolicies().get(name), base);
+    // Plain set replaces all extended communities (the site-of-origin too), as on EOS.
+    assertThat(process.apply("set_rt"), hasCommunities(std, rt2020));
+    assertThat(
+        process.apply("set_rt_multiple"),
+        hasCommunities(std, rt2020, ExtendedCommunity.target(30L, 30L)));
+    assertThat(process.apply("set_rt_additive"), hasCommunities(std, rt11, rt22, soo33, rt2020));
+    assertThat(process.apply("set_rt_delete"), hasCommunities(std, rt22, soo33));
+    assertThat(
+        process.apply("set_rt_and_community"),
+        hasCommunities(std, StandardCommunity.of(200, 1), rt2020));
+    assertThat(process.apply("merge_additive_delete"), hasCommunities(std, rt11, soo33));
   }
 
   @Test

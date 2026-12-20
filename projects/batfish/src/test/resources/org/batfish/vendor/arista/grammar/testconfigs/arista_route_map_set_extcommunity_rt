@@ -1,0 +1,38 @@
+! Command: show running-config
+! device: localhost (cEOSLab, EOS-4.37.1F)
+!
+hostname arista_route_map_set_extcommunity_rt
+!
+route-map set_rt permit 10
+   set extcommunity rt 20:20
+!
+route-map set_rt_multiple permit 10
+   set extcommunity rt 20:20 rt 30:30
+!
+route-map set_rt_additive permit 10
+   set extcommunity rt 20:20 additive
+!
+route-map set_rt_delete permit 10
+   set extcommunity rt 1:1 delete
+!
+route-map set_rt_4byte_asn permit 10
+   set extcommunity rt 65536:1
+!
+route-map set_rt_and_community permit 10
+   set community 200:1 additive
+   set extcommunity rt 20:20
+!
+!!! EOS merges these into "set extcommunity rt 1:1 rt 2:2 additive"
+route-map merge_plain_additive permit 10
+   set extcommunity rt 1:1
+   set extcommunity rt 2:2 additive
+!
+!!! EOS merges these into "set extcommunity rt 2:2 delete"
+route-map merge_additive_delete permit 10
+   set extcommunity rt 1:1 additive
+   set extcommunity rt 2:2 delete
+!
+!!! Invalid: 4-byte ASN with a local administrator above 65535
+route-map set_rt_invalid permit 10
+   set extcommunity rt 65536:65536
+!

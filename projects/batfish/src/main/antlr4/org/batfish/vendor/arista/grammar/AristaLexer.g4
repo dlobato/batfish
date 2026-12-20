@@ -6268,6 +6268,11 @@ M_DoubleQuote_TEXT
 
 mode M_Extcommunity;
 
+M_Extcommunity_ADDITIVE
+:
+   'additive' -> type ( ADDITIVE )
+;
+
 M_Extcommunity_COLON
 :
    ':' -> type ( COLON )
@@ -6276,6 +6281,11 @@ M_Extcommunity_COLON
 M_Extcommunity_DEC
 :
    F_Digit+ -> type ( DEC )
+;
+
+M_Extcommunity_DELETE
+:
+   'delete' -> type ( DELETE )
 ;
 
 M_ExtCommunity_NEWLINE

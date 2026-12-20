@@ -594,6 +594,7 @@ import org.batfish.vendor.arista.grammar.AristaParser.Eos_vxif_vxlan_vlan_vni_ra
 import org.batfish.vendor.arista.grammar.AristaParser.Eos_vxif_vxlan_vrfContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Extended_access_list_additional_featureContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Extended_access_list_tailContext;
+import org.batfish.vendor.arista.grammar.AristaParser.Extended_communityContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Extended_ipv6_access_list_stanzaContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Extended_ipv6_access_list_tailContext;
 import org.batfish.vendor.arista.grammar.AristaParser.If_autostateContext;
@@ -830,6 +831,7 @@ import org.batfish.vendor.arista.grammar.AristaParser.S_vrf_definitionContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Sd_switchport_blankContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Sd_switchport_shutdownContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Set_as_path_prepend_rm_stanzaContext;
+import org.batfish.vendor.arista.grammar.AristaParser.Set_extcommunity_rm_stanzaContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Set_local_preference_rm_stanzaContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Set_metric_rm_stanzaContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Set_metric_type_rm_stanzaContext;
@@ -944,6 +946,7 @@ import org.batfish.vendor.arista.representation.RouteMapSetCommunityList;
 import org.batfish.vendor.arista.representation.RouteMapSetCommunityListDelete;
 import org.batfish.vendor.arista.representation.RouteMapSetCommunityNone;
 import org.batfish.vendor.arista.representation.RouteMapSetDistanceLine;
+import org.batfish.vendor.arista.representation.RouteMapSetExtcommunityRt;
 import org.batfish.vendor.arista.representation.RouteMapSetLine;
 import org.batfish.vendor.arista.representation.RouteMapSetLocalPreferenceLine;
 import org.batfish.vendor.arista.representation.RouteMapSetMetricLine;
@@ -7159,6 +7162,38 @@ public class AristaControlPlaneExtractor extends AristaParserBaseListener
     }
     RouteMapSetAsPathPrependLine line = new RouteMapSetAsPathPrependLine(asList);
     _currentRouteMapClause.addSetLine(line);
+  }
+
+  @Override
+  public void exitSet_extcommunity_rm_stanza(Set_extcommunity_rm_stanzaContext ctx) {
+    List<ExtendedCommunity> rts = new ArrayList<>();
+    for (Extended_communityContext ec : ctx.communities) {
+      try {
+        rts.add(
+            ExtendedCommunity.target(
+                toLong(ec.ec_literal().dec(0)), toLong(ec.ec_literal().dec(1))));
+      } catch (IllegalArgumentException e) {
+        warn(ctx, "Invalid route-target: " + ec.getText());
+        return;
+      }
+    }
+    RouteMapSetExtcommunityRt.Mode mode =
+        ctx.ADDITIVE() != null
+            ? RouteMapSetExtcommunityRt.Mode.ADDITIVE
+            : ctx.DELETE() != null
+                ? RouteMapSetExtcommunityRt.Mode.DELETE
+                : RouteMapSetExtcommunityRt.Mode.SET;
+    // EOS merges the set extcommunity lines of an entry: values accumulate and additive wins over
+    // plain, while a delete line replaces a non-delete one (the reverse is assumed, not verified).
+    RouteMapSetExtcommunityRt old = _currentRouteMapClause.getSetExtcommunityRt();
+    boolean isDelete = mode == RouteMapSetExtcommunityRt.Mode.DELETE;
+    if (old != null && (old.getMode() == RouteMapSetExtcommunityRt.Mode.DELETE) == isDelete) {
+      rts.addAll(0, old.getCommunities());
+      if (old.getMode() == RouteMapSetExtcommunityRt.Mode.ADDITIVE) {
+        mode = RouteMapSetExtcommunityRt.Mode.ADDITIVE;
+      }
+    }
+    _currentRouteMapClause.setSetExtcommunityRt(new RouteMapSetExtcommunityRt(rts, mode));
   }
 
   @Override

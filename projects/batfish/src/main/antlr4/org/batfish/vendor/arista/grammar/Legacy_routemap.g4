@@ -223,9 +223,8 @@ set_extcommunity_rm_stanza
 :
    EXTCOMMUNITY
    (
-      COST
-      | RT
-   ) extended_community NEWLINE
+      RT communities += extended_community
+   )+ (ADDITIVE | DELETE)? NEWLINE
 ;
 
 set_interface_rm_stanza
