@@ -69,6 +69,7 @@ eos_rb_address_family
     | eos_rb_af_flow_spec
     | eos_rb_af_ipv4
     | eos_rb_af_ipv6
+    | eos_rb_af_rt_membership
     | eos_rb_af_vpn_v4
     | eos_rb_af_vpn_v6
   )
@@ -885,6 +886,22 @@ eos_rb_af_evpn_no_neighbor
 eos_rb_af_evpn_no_next_hop
 :
   NEXT_HOP RESOLUTION DISABLED NEWLINE
+;
+
+// RT-constraint (RFC 4684) only prunes routes a peer would not import, so it is parsed but not modeled.
+eos_rb_af_rt_membership
+:
+  RT_MEMBERSHIP NEWLINE
+  eos_rbafrtm_neighbor*
+;
+
+eos_rbafrtm_neighbor
+:
+  NO? NEIGHBOR nid = eos_neighbor_id
+  (
+    ACTIVATE NEWLINE
+    | DEFAULT_ROUTE_TARGET null_rest_of_line
+  )
 ;
 
 eos_rb_af_vpn_v4

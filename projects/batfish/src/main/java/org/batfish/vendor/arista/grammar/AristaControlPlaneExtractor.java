@@ -465,6 +465,7 @@ import org.batfish.vendor.arista.grammar.AristaParser.Eos_rbafnonc_additional_pa
 import org.batfish.vendor.arista.grammar.AristaParser.Eos_rbafnonc_default_originateContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Eos_rbafnonc_next_hop_unchangedContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Eos_rbafnonc_route_mapContext;
+import org.batfish.vendor.arista.grammar.AristaParser.Eos_rbafrtm_neighborContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Eos_rbafvpn4_neighborContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Eos_rbafvpn4d_neighborContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Eos_rbafvpn4no_neighborContext;
@@ -2001,6 +2002,15 @@ public class AristaControlPlaneExtractor extends AristaParserBaseListener
   @Override
   public void exitEos_rb_af_evpn_no_neighbor(Eos_rb_af_evpn_no_neighborContext ctx) {
     _currentAristaBgpNeighborAddressFamily = null;
+  }
+
+  @Override
+  public void exitEos_rbafrtm_neighbor(Eos_rbafrtm_neighborContext ctx) {
+    if (ctx.nid.pg != null) {
+      _configuration.referenceStructure(
+          BGP_PEER_GROUP, ctx.nid.pg.getText(), BGP_NEIGHBOR_PEER_GROUP, ctx.getStart().getLine());
+    }
+    todo(ctx);
   }
 
   @Override

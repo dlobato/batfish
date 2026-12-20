@@ -664,6 +664,31 @@ class AristaGrammarTest {
   }
 
   @Test
+  void testBgpRtMembership() throws IOException {
+    String hostname = "arista_bgp_rt_membership";
+    String filename = "configs/" + hostname;
+    // Parses with no unrecognized lines.
+    parseConfig(hostname);
+    // RT-constraint is not modeled: each line is a todo warning.
+    assertThat(
+        parseVendorConfig(hostname).getWarnings().getParseWarnings(),
+        contains(
+            allOf(isTodo(), hasText("neighbor EVPN-OVERLAY-PEERS activate")),
+            allOf(isTodo(), hasText("neighbor EVPN-OVERLAY-PEERS default-route-target only")),
+            allOf(isTodo(), hasText("neighbor 198.51.100.1 activate")),
+            allOf(isTodo(), hasText("neighbor 198.51.100.1 default-route-target")),
+            allOf(isTodo(), hasText("no neighbor 2001:db8::1 activate")),
+            allOf(
+                isTodo(),
+                hasText("neighbor 2001:db8::1 default-route-target encoding origin-as omit"))));
+    Batfish batfish = getBatfishForConfigurationNames(hostname);
+    ConvertConfigurationAnswerElement ccae =
+        batfish.loadConvertConfigurationAnswerElementOrReparse(batfish.getSnapshot());
+    // The two rt-membership lines naming the peer group are its referrers.
+    assertThat(ccae, hasNumReferrers(filename, BGP_PEER_GROUP, "EVPN-OVERLAY-PEERS", 2));
+  }
+
+  @Test
   void testBgpNeighborPrefixListIpv6AddressFamily() throws IOException {
     String hostname = "arista_bgp_neighbor_prefix_list_ipv6_af";
     AristaConfiguration vc = parseVendorConfig(hostname);

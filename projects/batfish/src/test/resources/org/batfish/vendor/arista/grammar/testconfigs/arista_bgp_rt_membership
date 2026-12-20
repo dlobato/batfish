@@ -1,0 +1,19 @@
+!RANCID-CONTENT-TYPE: arista
+!
+hostname arista_bgp_rt_membership
+!
+router bgp 65101
+   router-id 192.0.2.1
+   neighbor EVPN-OVERLAY-PEERS peer group
+   neighbor EVPN-OVERLAY-PEERS remote-as 65001
+   neighbor 198.51.100.1 remote-as 65002
+   neighbor 2001:db8::1 remote-as 65003
+   !
+   address-family rt-membership
+      neighbor EVPN-OVERLAY-PEERS activate
+      neighbor EVPN-OVERLAY-PEERS default-route-target only
+      neighbor 198.51.100.1 activate
+      neighbor 198.51.100.1 default-route-target
+      no neighbor 2001:db8::1 activate
+      neighbor 2001:db8::1 default-route-target encoding origin-as omit
+!
