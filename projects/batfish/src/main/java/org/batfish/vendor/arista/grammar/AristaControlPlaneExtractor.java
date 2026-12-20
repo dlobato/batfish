@@ -697,6 +697,7 @@ import org.batfish.vendor.arista.grammar.AristaParser.Ipap_originContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Ipsec_authenticationContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Ipsec_encryptionContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Ipsec_encryption_arubaContext;
+import org.batfish.vendor.arista.grammar.AristaParser.Ipv6_address_virtual_source_natContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Ipv6_prefix_list_stanzaContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Ipv6_prefix_list_tailContext;
 import org.batfish.vendor.arista.grammar.AristaParser.Is_type_is_stanzaContext;
@@ -792,6 +793,7 @@ import org.batfish.vendor.arista.grammar.AristaParser.S_eos_mlagContext;
 import org.batfish.vendor.arista.grammar.AristaParser.S_eos_vxlan_interfaceContext;
 import org.batfish.vendor.arista.grammar.AristaParser.S_hostnameContext;
 import org.batfish.vendor.arista.grammar.AristaParser.S_interfaceContext;
+import org.batfish.vendor.arista.grammar.AristaParser.S_ip_address_virtual_source_natContext;
 import org.batfish.vendor.arista.grammar.AristaParser.S_ip_default_gatewayContext;
 import org.batfish.vendor.arista.grammar.AristaParser.S_ip_dhcpContext;
 import org.batfish.vendor.arista.grammar.AristaParser.S_ip_domainContext;
@@ -6996,6 +6998,34 @@ public class AristaControlPlaneExtractor extends AristaParserBaseListener
   public void exitS_ip_domain_name(S_ip_domain_nameContext ctx) {
     String domainName = ctx.hostname.getText();
     _configuration.setDomainName(domainName);
+  }
+
+  // Stored only: Batfish does not model the source address of device-originated traffic.
+  @Override
+  public void exitS_ip_address_virtual_source_nat(S_ip_address_virtual_source_natContext ctx) {
+    Vrf vrf = getSourceNatVrf(ctx, ctx.vrf);
+    if (vrf != null) {
+      vrf.setIpAddressVirtualSourceNat(toIp(ctx.ip));
+    }
+  }
+
+  @Override
+  public void exitIpv6_address_virtual_source_nat(Ipv6_address_virtual_source_natContext ctx) {
+    Vrf vrf = getSourceNatVrf(ctx, ctx.vrf);
+    if (vrf != null) {
+      vrf.setIpv6AddressVirtualSourceNat(toIp6(ctx.ip));
+    }
+  }
+
+  /** The VRF of an {@code ip[v6] address virtual source-nat} line, or null if it is undefined. */
+  private @Nullable Vrf getSourceNatVrf(ParserRuleContext ctx, @Nullable Vrf_nameContext vrfCtx) {
+    String vrfName = vrfCtx == null ? AristaConfiguration.DEFAULT_VRF_NAME : toString(vrfCtx);
+    Vrf vrf = _configuration.getVrfs().get(vrfName);
+    if (vrf == null) {
+      // EOS accepts it anyway; don't create a VRF that is not otherwise defined.
+      warn(ctx, "Undefined VRF: " + vrfName);
+    }
+    return vrf;
   }
 
   @Override
